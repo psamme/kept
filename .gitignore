@@ -1,0 +1,18 @@
+# Everything below can contain your actual messages or identity.
+# The repo ships code only. Never commit any of these.
+kept.config.json
+persons.json
+app/
+app_demo/
+index/
+index_demo/
+dashboard.html
+dashboard_demo.html
+_cache.json
+*.log
+overnight*.sh
+chatdb-backup-*/
+
+__pycache__/
+*.pyc
+.DS_Store

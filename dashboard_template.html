@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Message Stats</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb;
+  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --baseline: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --s1: #2a78d6; --s2: #eb6834;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19;
+    --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --baseline: #383835;
+    --border: rgba(255,255,255,0.10);
+    --s1: #3987e5; --s2: #d95926;
+  }
+}
+* { margin: 0; box-sizing: border-box; }
+body {
+  background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 32px 24px 64px;
+}
+.wrap { max-width: 1060px; margin: 0 auto; }
+header { margin-bottom: 24px; }
+h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+.sub { color: var(--ink-2); margin-top: 4px; }
+.badge { display: inline-block; border: 1px solid var(--border);
+  border-radius: 999px; padding: 1px 10px; font-size: 12px;
+  color: var(--ink-2); margin-left: 8px; vertical-align: 2px; }
+.filters { display: flex; gap: 8px; margin-bottom: 16px; }
+.filters button { font: inherit; font-size: 13px; background: var(--surface);
+  color: var(--ink-2); border: 1px solid var(--border); border-radius: 999px;
+  padding: 5px 14px; cursor: pointer; }
+.filters button:hover { color: var(--ink); }
+.filters button.active { color: var(--ink); font-weight: 600;
+  border-color: var(--baseline); }
+.grid { display: grid; gap: 16px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 16px; }
+#hero .card { margin-top: 0; }
+.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px 20px; margin-top: 16px;
+}
+.kpis .card { margin-top: 0; }
+.card h2 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.card .hint { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.tile-label { color: var(--ink-2); font-size: 12.5px; }
+.tile-value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.hero .tile-value { font-size: 48px; letter-spacing: -0.02em; }
+.tile-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-2);
+  margin-bottom: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+svg { display: block; }
+svg text { font: 11.5px system-ui, -apple-system, "Segoe UI", sans-serif;
+  fill: var(--muted); }
+svg text.val { fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+svg text.name { fill: var(--ink); font-size: 12.5px; }
+#tt { position: fixed; pointer-events: none; z-index: 10; display: none;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12); color: var(--ink); }
+#tt .t { color: var(--ink-2); margin-bottom: 3px; }
+#tt .row { display: flex; align-items: center; gap: 6px;
+  font-variant-numeric: tabular-nums; }
+.search { margin-bottom: 10px; }
+.search input { width: 100%; max-width: 340px; font: inherit;
+  padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--page); color: var(--ink); outline: none; }
+.search input:focus { border-color: var(--baseline); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--muted); font-weight: 500;
+  padding: 6px 10px 6px 0; border-bottom: 1px solid var(--grid);
+  cursor: pointer; user-select: none; white-space: nowrap; }
+th:hover { color: var(--ink-2); }
+th .arrow { font-size: 9px; margin-left: 2px; }
+.gd h3 { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+.gd .gd-sub { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--grid);
+  font-variant-numeric: tabular-nums; }
+td.name { max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+.num { text-align: right; }
+th.num { text-align: right; }
+footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Message Stats <span class="badge" id="platforms"></span></h1>
+    <div class="sub" id="subtitle"></div>
+  </header>
+
+  <div class="filters" id="filters"></div>
+  <div id="hero"></div>
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>Messages per month</h2>
+    <div class="hint">Excludes tapbacks and system messages</div>
+    <div class="legend" id="monthly-legend"></div>
+    <div id="monthly"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2>By hour of day</h2>
+      <div class="hint">All messages, local time</div>
+      <div id="hours"></div>
+    </div>
+    <div class="card">
+      <h2>By day of week</h2>
+      <div class="hint">All messages</div>
+      <div id="dows"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Top conversations</h2>
+    <div class="hint">One-on-one chats, by total messages — share you sent
+      at right</div>
+    <div class="legend" id="chats-legend"></div>
+    <div id="chats"></div>
+  </div>
+
+  <div class="card" id="groups-card">
+    <h2>Group chats</h2>
+    <div class="hint">Your share of each group's messages</div>
+    <div class="legend" id="groups-legend"></div>
+    <div id="groups"></div>
+  </div>
+
+  <div class="card" id="groupdetail-card">
+    <h2>Who carries each group chat</h2>
+    <div class="hint">Each member's share of the group's messages —
+      top groups by volume</div>
+    <div class="legend" id="gd-legend"></div>
+    <div class="grid two" id="groupdetail"></div>
+  </div>
+
+  <div class="grid kpis" id="habits" style="margin-top:16px"></div>
+
+  <div class="card" id="style-card">
+    <h2>Texting style</h2>
+    <div class="hint">Word-level stats, computed locally — message content
+      never leaves this file</div>
+    <div class="grid two">
+      <div class="gd"><h3>Your top emojis</h3><div id="emoji-me"></div></div>
+      <div class="gd"><h3>Their top emojis</h3>
+        <div id="emoji-them"></div></div>
+    </div>
+    <div class="grid kpis" id="style-tiles" style="margin-top:16px"></div>
+  </div>
+
+  <div class="card" id="taps-card">
+    <h2>Tapbacks</h2>
+    <div class="hint">Reactions you gave vs. received</div>
+    <div class="legend" id="taps-legend"></div>
+    <div id="taps"></div>
+  </div>
+
+  <div class="card">
+    <h2>All chats</h2>
+    <div class="hint" id="table-hint"></div>
+    <div class="search"><input id="search" type="search"
+      placeholder="Search chats &amp; people…" autocomplete="off"></div>
+    <div style="overflow-x:auto"><table id="table"></table></div>
+  </div>
+
+  <footer>Generated locally on <span id="gen"></span>. This file is
+    self-contained and makes no network requests.</footer>
+</div>
+<div id="tt"></div>
+<script>
+const D = __DATA__;
+const css = n => getComputedStyle(document.documentElement)
+  .getPropertyValue(n).trim();
+const S = () => ({ s1: css('--s1'), s2: css('--s2'), surface: css('--surface'),
+  grid: css('--grid'), baseline: css('--baseline') });
+const NS = 'http://www.w3.org/2000/svg';
+const fmt = n => n.toLocaleString('en-US');
+const cmp = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M'
+  : n >= 10000 ? Math.round(n/1000)+'K'
+  : n >= 1000 ? (n/1000).toFixed(1)+'K' : String(n);
+const dur = s => s == null ? '—'
+  : s < 60 ? s + 's'
+  : s < 3600 ? Math.round(s/60) + 'm'
+  : s < 86400 ? Math.floor(s/3600) + 'h ' + Math.round(s%3600/60) + 'm'
+  : Math.round(s/86400) + 'd';
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function roundTop(x, y, w, h, r) {
+  r = Math.min(r, w/2, h);
+  return `M${x},${y+h} L${x},${y+r} Q${x},${y} ${x+r},${y}` +
+    ` L${x+w-r},${y} Q${x+w},${y} ${x+w},${y+r} L${x+w},${y+h} Z`;
+}
+function roundRight(x, y, w, h, r) {
+  r = Math.min(r, h/2, w);
+  return `M${x},${y} L${x+w-r},${y} Q${x+w},${y} ${x+w},${y+r}` +
+    ` L${x+w},${y+h-r} Q${x+w},${y+h} ${x+w-r},${y+h} L${x},${y+h} Z`;
+}
+function ticks(max) {
+  if (max <= 0) return [0];
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const n = max / step;
+  const s = n >= 5 ? step*2 : n >= 2.5 ? step : step/2;
+  const out = [];
+  for (let v = 0; v <= max + 1e-9; v += s) out.push(Math.round(v));
+  if (out[out.length - 1] < max) out.push(Math.round(out[out.length - 1] + s));
+  return out;
+}
+const tt = document.getElementById('tt');
+function showTT(x, y, html) {
+  tt.innerHTML = html; tt.style.display = 'block';
+  const r = tt.getBoundingClientRect();
+  tt.style.left = Math.min(x + 14, innerWidth - r.width - 8) + 'px';
+  tt.style.top = Math.max(8, y - r.height - 12) + 'px';
+}
+const hideTT = () => tt.style.display = 'none';
+const swatch = c => `<span class="dot" style="background:${c}"></span>`;
+function legend(id, items) {
+  document.getElementById(id).innerHTML = items.map(
+    ([c, t]) => `<span>${swatch(c)}${t}</span>`).join('');
+}
+
+function tile(label, value, sub, hero) {
+  return `<div class="card ${hero ? 'hero' : ''}">
+    <div class="tile-label">${label}</div>
+    <div class="tile-value">${value}</div>
+    ${sub ? `<div class="tile-sub">${sub}</div>` : ''}</div>`;
+}
+
+/* ---------- monthly line chart ---------- */
+function lineChart(container, rows) {
+  container.innerHTML = '';
+  if (rows.length < 2) return;
+  const C = S();
+  const W = container.clientWidth || 960, H = 240;
+  const padL = 44, padR = 16, padT = 12, padB = 26;
+  const svg = el('svg', { width: W, height: H }, container);
+  const max = Math.max(...rows.map(r => Math.max(r.sent, r.recv)), 1);
+  const tks = ticks(max), top = tks[tks.length - 1] || max;
+  const x = i => padL + i * (W - padL - padR) / (rows.length - 1);
+  const y = v => padT + (1 - v / top) * (H - padT - padB);
+  tks.forEach(v => {
+    el('line', { x1: padL, x2: W - padR, y1: y(v), y2: y(v),
+      stroke: v === 0 ? C.baseline : C.grid, 'stroke-width': 1 }, svg);
+    el('text', { x: padL - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg)
+      .textContent = cmp(v);
+  });
+  const n = rows.length, every = Math.ceil(n / Math.floor(W / 70));
+  rows.forEach((r, i) => {
+    if (i % every === 0 || i === n - 1) {
+      const [yy, mm] = r.m.split('-');
+      const lab = new Date(+yy, mm - 1, 1).toLocaleDateString('en-US',
+        { month: 'short' }) + (mm === '01' || i === 0 ? ' ’' + yy.slice(2) : '');
+      el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg)
+        .textContent = lab;
+    }
+  });
+  [['sent', C.s1], ['recv', C.s2]].forEach(([k, color]) => {
+    el('polyline', { points: rows.map((r, i) => `${x(i)},${y(r[k])}`).join(' '),
+      fill: 'none', stroke: color, 'stroke-width': 2,
+      'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    el('circle', { cx: x(n - 1), cy: y(rows[n - 1][k]), r: 4.5, fill: color,
+      stroke: C.surface, 'stroke-width': 2 }, svg);
+  });
+  const hover = el('line', { y1: padT, y2: H - padB, stroke: C.baseline,
+    'stroke-width': 1, visibility: 'hidden' }, svg);
+  const d1 = el('circle', { r: 4.5, fill: C.s1, stroke: C.surface,
+    'stroke-width': 2, visibility: 'hidden' }, svg);
+  const d2 = el('circle', { r: 4.5, fill: C.s2, stroke: C.surface,
+    'stroke-width': 2, visibility: 'hidden' }, svg);
+  svg.addEventListener('mousemove', ev => {
+    const b = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(n - 1,
+      Math.round((ev.clientX - b.left - padL) / ((W - padL - padR) / (n - 1)))));
+    const r = rows[i];
+    hover.setAttribute('x1', x(i)); hover.setAttribute('x2', x(i));
+    hover.setAttribute('visibility', 'visible');
+    d1.setAttribute('cx', x(i)); d1.setAttribute('cy', y(r.sent));
+    d2.setAttribute('cx', x(i)); d2.setAttribute('cy', y(r.recv));
+    d1.setAttribute('visibility', 'visible');
+    d2.setAttribute('visibility', 'visible');
+    const [yy, mm] = r.m.split('-');
+    const label = new Date(+yy, mm - 1, 1).toLocaleDateString('en-US',
+      { month: 'long', year: 'numeric' });
+    showTT(ev.clientX, ev.clientY, `<div class="t">${label}</div>
+      <div class="row">${swatch(C.s1)}Sent&nbsp;<b>${fmt(r.sent)}</b></div>
+      <div class="row">${swatch(C.s2)}Received&nbsp;<b>${fmt(r.recv)}</b></div>`);
+  });
+  svg.addEventListener('mouseleave', () => {
+    hideTT();
+    [hover, d1, d2].forEach(e => e.setAttribute('visibility', 'hidden'));
+  });
+}
+
+/* ---------- column chart (single sequential hue) ---------- */
+function columns(container, values, labels, tipLabel) {
+  container.innerHTML = '';
+  const C = S();
+  const W = container.clientWidth || 460, H = 190;
+  const padL = 34, padR = 6, padT = 8, padB = 22;
+  const svg = el('svg', { width: W, height: H }, container);
+  const max = Math.max(...values, 1);
+  const tks = ticks(max), top = tks[tks.length - 1] || max;
+  tks.forEach(v => {
+    const yy = padT + (1 - v / top) * (H - padT - padB);
+    el('line', { x1: padL, x2: W - padR, y1: yy, y2: yy,
+      stroke: v === 0 ? C.baseline : C.grid, 'stroke-width': 1 }, svg);
+    el('text', { x: padL - 6, y: yy + 4, 'text-anchor': 'end' }, svg)
+      .textContent = cmp(v);
+  });
+  const n = values.length;
+  const band = (W - padL - padR) / n;
+  const bw = Math.min(24, band - 2);
+  values.forEach((v, i) => {
+    const h = (v / top) * (H - padT - padB);
+    const bx = padL + i * band + (band - bw) / 2;
+    const by = H - padB - h;
+    if (v > 0)
+      el('path', { d: roundTop(bx, by, bw, h, 4), fill: C.s1 }, svg);
+    const hit = el('rect', { x: padL + i * band, y: padT, width: band,
+      height: H - padT - padB, fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', ev => showTT(ev.clientX, ev.clientY,
+      `<div class="t">${tipLabel(i)}</div>
+       <div class="row"><b>${fmt(v)}</b>&nbsp;messages</div>`));
+    hit.addEventListener('mouseleave', hideTT);
+    if (labels[i] !== '')
+      el('text', { x: padL + i * band + band / 2, y: H - 7,
+        'text-anchor': 'middle' }, svg).textContent = labels[i];
+  });
+}
+
+/* ---------- horizontal two-segment stack ---------- */
+function hstack(container, rows, opts) {
+  container.innerHTML = '';
+  const C = S();
+  const W = container.clientWidth || 960;
+  const nameW = Math.min(190, W * 0.24), rightW = 88;
+  const rowH = 30, barH = 16;
+  const H = rows.length * rowH + 4;
+  const svg = el('svg', { width: W, height: H }, container);
+  const max = Math.max(...rows.map(r => r.a + r.b), 1);
+  const span = W - nameW - rightW - 16;
+  rows.forEach((r, i) => {
+    const yy = i * rowH + (rowH - barH) / 2;
+    const total = r.a + r.b;
+    const wA = (r.a / max) * span, wB = (r.b / max) * span;
+    const name = el('text', { x: nameW - 10, y: yy + barH / 2 + 4,
+      'text-anchor': 'end', class: 'name' }, svg);
+    name.textContent = r.name.length > 24 ? r.name.slice(0, 23) + '…' : r.name;
+    if (r.a > 0)
+      el('rect', { x: nameW, y: yy, width: Math.max(wA - 1, 1.5), height: barH,
+        fill: C.s1 }, svg);
+    if (r.b > 0)
+      el('path', { d: roundRight(nameW + wA + 1, yy,
+        Math.max(wB - 1, 1.5), barH, 4), fill: C.s2 }, svg);
+    else if (r.a > 0)
+      el('path', { d: roundRight(nameW, yy, Math.max(wA - 1, 1.5), barH, 4),
+        fill: C.s1 }, svg);
+    const pct = total ? Math.round(100 * r.a / total) : 0;
+    el('text', { x: nameW + wA + wB + 10, y: yy + barH / 2 + 4,
+      class: 'val' }, svg).textContent = opts.pctLabel(pct, r);
+    const hit = el('rect', { x: 0, y: i * rowH, width: W, height: rowH,
+      fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', ev => showTT(ev.clientX, ev.clientY,
+      `<div class="t">${r.name}</div>
+       <div class="row">${swatch(C.s1)}${opts.aName}&nbsp;<b>${fmt(r.a)}</b></div>
+       <div class="row">${swatch(C.s2)}${opts.bName}&nbsp;<b>${fmt(r.b)}</b></div>
+       <div class="row">Total&nbsp;<b>${fmt(total)}</b></div>`));
+    hit.addEventListener('mouseleave', hideTT);
+  });
+}
+
+/* ---------- grouped horizontal pairs (tapbacks) ---------- */
+function pairs(container, rows) {
+  container.innerHTML = '';
+  const C = S();
+  const W = container.clientWidth || 960;
+  const nameW = 120, rightW = 70;
+  const rowH = 40, barH = 10;
+  const H = rows.length * rowH;
+  const svg = el('svg', { width: W, height: H }, container);
+  const max = Math.max(...rows.map(r => Math.max(r.given, r.recv)), 1);
+  const span = W - nameW - rightW - 16;
+  rows.forEach((r, i) => {
+    const y0 = i * rowH + 6;
+    el('text', { x: nameW - 10, y: y0 + barH + 2, 'text-anchor': 'end',
+      class: 'name' }, svg).textContent = r.name;
+    [[r.given, C.s1, 0], [r.recv, C.s2, barH + 2]].forEach(([v, c, dy]) => {
+      const w = Math.max((v / max) * span, v > 0 ? 2 : 0);
+      if (v > 0)
+        el('path', { d: roundRight(nameW, y0 + dy, w, barH, 3), fill: c }, svg);
+      el('text', { x: nameW + w + 8, y: y0 + dy + barH - 1,
+        class: 'val' }, svg).textContent = fmt(v);
+    });
+    const hit = el('rect', { x: 0, y: i * rowH, width: W, height: rowH,
+      fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', ev => showTT(ev.clientX, ev.clientY,
+      `<div class="t">${r.name}</div>
+       <div class="row">${swatch(C.s1)}Given&nbsp;<b>${fmt(r.given)}</b></div>
+       <div class="row">${swatch(C.s2)}Received&nbsp;<b>${fmt(r.recv)}</b></div>`));
+    hit.addEventListener('mouseleave', hideTT);
+  });
+}
+
+/* ---------- per-member mini bars (emphasis: you vs the group) ---------- */
+function miniBars(container, group) {
+  const C = S(), gray = css('--muted');
+  const total = group.sent + group.recv;
+  const W = container.clientWidth || 460;
+  const nameW = Math.min(140, W * 0.32), rightW = 46;
+  const rowH = 24, barH = 12;
+  const rows = group.members || [];
+  const svg = el('svg', { width: W, height: rows.length * rowH + 2 },
+    container);
+  const max = Math.max(...rows.map(r => r.n), 1);
+  const span = W - nameW - rightW - 14;
+  rows.forEach((r, i) => {
+    const yy = i * rowH + (rowH - barH) / 2;
+    const w = Math.max((r.n / max) * span, 2);
+    const name = el('text', { x: nameW - 10, y: yy + barH / 2 + 4,
+      'text-anchor': 'end', class: 'name' }, svg);
+    name.textContent = r.name.length > 18 ? r.name.slice(0, 17) + '…' : r.name;
+    el('path', { d: roundRight(nameW, yy, w, barH, 4),
+      fill: r.me ? C.s1 : gray }, svg);
+    el('text', { x: nameW + w + 8, y: yy + barH / 2 + 4, class: 'val' }, svg)
+      .textContent = Math.round(100 * r.n / total) + '%';
+    const hit = el('rect', { x: 0, y: i * rowH, width: W, height: rowH,
+      fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', ev => showTT(ev.clientX, ev.clientY,
+      `<div class="t">${r.name} — ${group.name}</div>
+       <div class="row"><b>${fmt(r.n)}</b>&nbsp;of ${fmt(total)} messages</div>`));
+    hit.addEventListener('mouseleave', hideTT);
+  });
+}
+
+/* ---------- emoji bars (single series per panel) ---------- */
+function emojiBars(container, rows, color) {
+  container.innerHTML = '';
+  if (!rows.length) {
+    container.innerHTML = '<div class="hint">no emojis found</div>';
+    return;
+  }
+  const W = container.clientWidth || 460;
+  const nameW = 44, rightW = 64, rowH = 28, barH = 14;
+  const svg = el('svg', { width: W, height: rows.length * rowH + 2 },
+    container);
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  rows.forEach(([em, n], i) => {
+    const yy = i * rowH + (rowH - barH) / 2;
+    el('text', { x: nameW - 10, y: yy + barH / 2 + 5, 'text-anchor': 'end',
+      style: 'font-size:15px' }, svg).textContent = em;
+    const w = Math.max((n / max) * (W - nameW - rightW - 14), 2);
+    el('path', { d: roundRight(nameW, yy, w, barH, 4), fill: color }, svg);
+    el('text', { x: nameW + w + 8, y: yy + barH / 2 + 4, class: 'val' }, svg)
+      .textContent = fmt(n);
+  });
+}
+
+/* ---------- sortable table ---------- */
+const COLS = [
+  { k: 'name', l: 'Chat', num: false },
+  { k: 'type', l: 'Type', num: false },
+  { k: 'total', l: 'Total', num: true },
+  { k: 'sent', l: 'Sent', num: true },
+  { k: 'recv', l: 'Received', num: true },
+  { k: 'youPct', l: 'You %', num: true },
+  { k: 'initPct', l: 'You start', num: true },
+  { k: 'medReplyMe', l: 'Your reply', num: true },
+  { k: 'medReplyThem', l: 'Their reply', num: true },
+  { k: 'streak', l: 'Streak', num: true },
+];
+let sortK = 'total', sortAsc = false, curST = null;
+function renderTable(ST) {
+  curST = ST;
+  const q = (document.getElementById('search').value || '')
+    .trim().toLowerCase();
+  const matched = ST.table.filter(c => !q ||
+    c.name.toLowerCase().includes(q) || (c.q || '').includes(q));
+  const tableRows = matched.map(c => ({
+    name: c.name, type: c.group ? 'Group' : '1:1',
+    total: c.sent + c.recv, sent: c.sent, recv: c.recv,
+    youPct: c.sent + c.recv ? Math.round(100 * c.sent / (c.sent + c.recv)) : 0,
+    initPct: c.group ? null : c.initPct,
+    medReplyMe: c.medReplyMe, medReplyThem: c.medReplyThem, streak: c.streak,
+  }));
+  const rows = [...tableRows].sort((a, b) => {
+    let va = a[sortK], vb = b[sortK];
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    if (typeof va === 'string')
+      return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? va - vb : vb - va;
+  }).slice(0, q ? 200 : 50);
+  document.getElementById('table-hint').textContent = q
+    ? `${fmt(matched.length)} of ${fmt(ST.table.length)} chats match — ` +
+      `searches chat names and group members`
+    : `Top 50 of ${fmt(ST.table.length)} chats by volume — click a column ` +
+      `header to sort, or search any name below`;
+  const head = COLS.map(c =>
+    `<th class="${c.num ? 'num' : ''}" data-k="${c.k}">${c.l}` +
+    (c.k === sortK ? `<span class="arrow">${sortAsc ? '▲' : '▼'}</span>` : '') +
+    `</th>`).join('');
+  const body = rows.map(r => `<tr><td class="name">${r.name}</td>
+    <td>${r.type}</td>
+    <td class="num">${fmt(r.total)}</td>
+    <td class="num">${fmt(r.sent)}</td><td class="num">${fmt(r.recv)}</td>
+    <td class="num">${r.youPct}%</td>
+    <td class="num">${r.initPct == null ? '—' : r.initPct + '%'}</td>
+    <td class="num">${dur(r.medReplyMe)}</td>
+    <td class="num">${dur(r.medReplyThem)}</td>
+    <td class="num">${r.streak}d</td></tr>`).join('');
+  const t = document.getElementById('table');
+  t.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+  t.querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
+    const k = th.dataset.k;
+    if (k === sortK) sortAsc = !sortAsc;
+    else { sortK = k; sortAsc = !COLS.find(c => c.k === k).num; }
+    renderTable(ST);
+  }));
+}
+
+/* ---------- render ---------- */
+const HOURS = i => {
+  const h = i % 12 === 0 ? 12 : i % 12;
+  return h + (i < 12 ? ' AM' : ' PM');
+};
+const DOWS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+let view = Math.min(D.views.length - 1,
+  +(new URLSearchParams(location.search).get('view') || 0));
+function renderFilters() {
+  const f = document.getElementById('filters');
+  if (D.views.length < 2) { f.style.display = 'none'; return; }
+  f.innerHTML = D.views.map((v, i) =>
+    `<button class="${i === view ? 'active' : ''}" data-i="${i}">` +
+    `${v.label}</button>`).join('');
+  f.querySelectorAll('button').forEach(b => b.addEventListener('click',
+    () => { view = +b.dataset.i; renderAll(); }));
+}
+
+function renderAll() {
+  renderFilters();
+  const ST = D.views[view].stats;
+  const T = ST.totals, C = S();
+  document.getElementById('platforms').textContent = D.platforms.join(' + ');
+  const PLAT = { imessage: 'iMessage', gchat: 'Google Chat',
+    instagram: 'Instagram' };
+  const platBits = Object.keys(ST.byPlatform).length > 1
+    ? ' · ' + Object.entries(ST.byPlatform).map(([p, v]) =>
+        `${PLAT[p] || p} ${cmp(v.sent + v.recv)}`).join(', ')
+    : '';
+  document.getElementById('subtitle').textContent =
+    `Since ${T.firstDate} · ${fmt(T.activeDays)} active days${platBits}`;
+  document.getElementById('gen').textContent = D.generated;
+
+  const total = T.sent + T.recv;
+  const share = total ? Math.round(100 * T.sent / total) : 0;
+  document.getElementById('hero').innerHTML =
+    tile('Total messages', fmt(total), `since ${T.firstDate}`, true);
+  document.getElementById('kpis').innerHTML =
+    tile('You sent', fmt(T.sent), `${share}% of the total`) +
+    tile('You received', fmt(T.recv), `${100 - share}% of the total`) +
+    tile('Chats', fmt(T.chats),
+      `${fmt(T.chats1on1)} one-on-one · ${fmt(T.groups)} groups`) +
+    tile('Busiest day', fmt(T.busiestCount), T.busiestDay) +
+    tile('Longest daily streak', T.streakAll + ' days', 'any chat, in a row');
+
+  legend('monthly-legend', [[C.s1, 'Sent'], [C.s2, 'Received']]);
+  lineChart(document.getElementById('monthly'), ST.monthly);
+
+  columns(document.getElementById('hours'),
+    ST.hours.map(h => h.sent + h.recv),
+    ST.hours.map((_, i) => i % 6 === 0 ? HOURS(i) : ''), HOURS);
+  columns(document.getElementById('dows'),
+    ST.dows.map(d => d.sent + d.recv), DOWS, i => DOWS[i]);
+
+  legend('chats-legend', [[C.s1, 'You'], [C.s2, 'Them']]);
+  hstack(document.getElementById('chats'),
+    ST.topChats.map(c => ({ name: c.name, a: c.sent, b: c.recv })),
+    { aName: 'You', bName: 'Them', pctLabel: p => `${p}% you` });
+
+  if (ST.topGroups.length) {
+    document.getElementById('groups-card').style.display = '';
+    legend('groups-legend', [[C.s1, 'You'], [C.s2, 'Everyone else']]);
+    hstack(document.getElementById('groups'),
+      ST.topGroups.map(c => ({ name: c.name, a: c.sent, b: c.recv })),
+      { aName: 'You', bName: 'Everyone else', pctLabel: p => `${p}% you` });
+  } else document.getElementById('groups-card').style.display = 'none';
+
+  const withMembers = ST.topGroups.filter(g => g.members
+    && g.members.length > 1);
+  const detail = withMembers.slice(0, 6);
+  withMembers.slice(6).forEach(g => { if (g.pinned) detail.push(g); });
+  if (detail.length) {
+    document.getElementById('groupdetail-card').style.display = '';
+    legend('gd-legend', [[C.s1, 'You'], [css('--muted'), 'Everyone else']]);
+    const gd = document.getElementById('groupdetail');
+    gd.innerHTML = '';
+    detail.forEach(g => {
+      const cell = document.createElement('div');
+      cell.className = 'gd';
+      cell.innerHTML = `<h3>${g.name}</h3>
+        <div class="gd-sub">${fmt(g.sent + g.recv)} messages</div>`;
+      gd.appendChild(cell);
+      miniBars(cell, g);
+    });
+  } else document.getElementById('groupdetail-card').style.display = 'none';
+
+  document.getElementById('habits').innerHTML =
+    tile('You start the conversation', T.initPct + '%',
+      'of one-on-one conversations') +
+    tile('Your median reply time', dur(T.medReplyMe),
+      'theirs: ' + dur(T.medReplyThem)) +
+    tile('Double texts', fmt(T.doubleTexts),
+      'follow-ups 10 min – 4 h later') +
+    tile('Avg message length', T.avgLenMe + ' chars',
+      'theirs: ' + T.avgLenThem) +
+    tile('Tapbacks given', fmt(T.tapsGiven),
+      'received: ' + fmt(T.tapsRecv)) +
+    tile('Attachments', fmt(T.attachments), 'photos, links & files');
+
+  const sty = ST.style;
+  if (sty && (sty.me.vocab || sty.them.vocab)) {
+    document.getElementById('style-card').style.display = '';
+    emojiBars(document.getElementById('emoji-me'), sty.emojisMe, C.s1);
+    emojiBars(document.getElementById('emoji-them'), sty.emojisThem, C.s2);
+    const pm = sty.me, pt = sty.them;
+    document.getElementById('style-tiles').innerHTML =
+      tile('You laugh in', pm.laughPct + '%',
+        'of your messages · them: ' + pt.laughPct + '%') +
+      tile('Questions', pm.qPct + '%',
+        'of your messages ask one · them: ' + pt.qPct + '%') +
+      tile('ALL CAPS messages', fmt(pm.caps), 'them: ' + fmt(pt.caps)) +
+      tile('Swear words', fmt(pm.swears), 'them: ' + fmt(pt.swears)) +
+      tile('“I love you”s sent', fmt(pm.ily), 'received: ' + fmt(pt.ily)) +
+      tile('Your vocabulary', cmp(pm.vocab),
+        'distinct words · them: ' + cmp(pt.vocab)) +
+      tile('Words per message', pm.wpm, 'them: ' + pt.wpm) +
+      tile('Positivity', (pm.posNet > 0 ? '+' : '') + pm.posNet,
+        'net positive words per 100 msgs · them: ' +
+        (pt.posNet > 0 ? '+' : '') + pt.posNet);
+  } else document.getElementById('style-card').style.display = 'none';
+
+  if (ST.tapbacks.length) {
+    document.getElementById('taps-card').style.display = '';
+    legend('taps-legend', [[C.s1, 'Given'], [C.s2, 'Received']]);
+    pairs(document.getElementById('taps'), ST.tapbacks);
+  } else document.getElementById('taps-card').style.display = 'none';
+
+  renderTable(ST);
+}
+
+document.getElementById('search').value =
+  new URLSearchParams(location.search).get('q') || '';
+document.getElementById('search').addEventListener('input',
+  () => curST && renderTable(curST));
+renderAll();
+let rt;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
+</script>
+</body>
+</html>

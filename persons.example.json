@@ -1,0 +1,7 @@
+{
+  "_how": "Copy entries like these into persons.json. Each inner list is one person; every name they go by on any platform. The FIRST name is the one shown everywhere. Takes effect on the next rebuild.",
+  "merges": [
+    ["Ana Silva", "ana.silva", "Ana Silva Marques"],
+    ["Jake Park", "jakeyp", "Jacob Park"]
+  ]
+}
