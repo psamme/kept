@@ -106,11 +106,11 @@ TAPBACK_NAMES = {2000: "Loved", 2001: "Liked", 2002: "Disliked",
 HOME = os.path.expanduser("~")
 
 # groups always shown in the dashboard's group sections, regardless of
-# rank: read from kept.config.json ("pins": [...]) so personal names stay
+# rank: read from chatoyant.config.json ("pins": [...]) so personal names stay
 # out of the code; extend at runtime with --pin
 def _load_pins():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                        "kept.config.json")
+                        "chatoyant.config.json")
     try:
         with open(path, encoding="utf-8") as f:
             return list(json.load(f).get("pins", []))

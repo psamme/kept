@@ -1,6 +1,6 @@
 # Everything below can contain your actual messages or identity.
 # The repo ships code only. Never commit any of these.
-kept.config.json
+chatoyant.config.json
 persons.json
 app/
 app_demo/
