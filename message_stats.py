@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Chatoyant — turn your message history in the light.
+"""Message Stats — turn your message history in the light.
 
 Everything runs on your computer. Nothing is uploaded, ever.
 
 Commands:
-  python3 chatoyant.py setup     walk through pointing Chatoyant at your exports
-  python3 chatoyant.py build     build the full app -> app/index.html
-  python3 chatoyant.py demo      build with fake data, to try it out safely
-  python3 chatoyant.py index     build the local AI search index (needs Ollama)
-  python3 chatoyant.py serve     start the local AI (ask/judge/profile/merge)
+  python3 message_stats.py setup     walk through pointing Message Stats at your exports
+  python3 message_stats.py build     build the full app -> app/index.html
+  python3 message_stats.py demo      build with fake data, to try it out safely
+  python3 message_stats.py index     build the local AI search index (needs Ollama)
+  python3 message_stats.py serve     start the local AI (ask/judge/profile/merge)
 """
 
 import json
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-CFG_PATH = os.path.join(BASE, "chatoyant.config.json")
+CFG_PATH = os.path.join(BASE, "message_stats.config.json")
 
 
 def load_cfg():
@@ -47,7 +47,7 @@ def ask(prompt, default=""):
 
 
 def setup():
-    print("\nChatoyant setup — your answers stay in chatoyant.config.json on this")
+    print("\nMessage Stats setup — your answers stay in message_stats.config.json on this")
     print("computer (it is gitignored; nothing you enter leaves here).\n")
     cfg = load_cfg()
 
@@ -75,8 +75,8 @@ def setup():
     with open(CFG_PATH, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
     print(f"\nSaved {CFG_PATH}")
-    print("Next: python3 chatoyant.py demo   (fake data, instant tour)")
-    print("      python3 chatoyant.py build  (your real archive)")
+    print("Next: python3 message_stats.py demo   (fake data, instant tour)")
+    print("      python3 message_stats.py build  (your real archive)")
 
 
 def run(script, extra):

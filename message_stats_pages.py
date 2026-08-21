@@ -1,4 +1,4 @@
-"""Page rendering for Chatoyant, the local message-history app.
+"""Page rendering for Message Stats, the local message-history app.
 
 Pure functions: data in, HTML strings out. No I/O, no network. All content
 rendered here stays in local files.
@@ -132,7 +132,7 @@ def nav(active):
     links = "".join(
         f'<a class="lnk{" on" if p == active else ""}" '
         f'href="{p}.html">{label}</a>' for p, label in PAGES)
-    return (f'<nav><a class="wordmark" href="memories.html">Chatoyant</a>{links}'
+    return (f'<nav><a class="wordmark" href="memories.html">Message Stats</a>{links}'
             f'</nav>')
 
 
@@ -142,7 +142,7 @@ def page(title, active, body):
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<title>{esc(title)}</title><style>{CSS}</style></head><body>'
         f'<div class="shell">{nav(active)}{body}'
-        '<div class="footer">Chatoyant · generated locally · nothing here ever '
+        '<div class="footer">Message Stats · generated locally · nothing here ever '
         'leaves this computer</div></div></body></html>')
 
 
@@ -255,7 +255,7 @@ prev.onclick = () => { if (i < DAYS.length - 1) { i++; show(); } };
 next.onclick = () => { if (i > 0) { i--; show(); } };
 if (DAYS.length) show();
 </script>""")
-    return page("Memories · Chatoyant", "memories", "".join(body))
+    return page("Memories · Message Stats", "memories", "".join(body))
 
 
 # --------------------------------------------------------------- people page
@@ -388,7 +388,7 @@ def render_people(d):
                 + manual + "</div></section>")
 
     body.append(f"<script>{PEOPLE_JS}</script>")
-    return page("People · Chatoyant", "people", "".join(body))
+    return page("People · Message Stats", "people", "".join(body))
 
 
 # --------------------------------------------------------- superlatives page
@@ -426,4 +426,4 @@ def render_superlatives(d):
     if not stat and not ai:
         body.append('<div class="notice">No awards yet. Run the build with '
                     'Ollama running.</div>')
-    return page("Superlatives · Chatoyant", "superlatives", "".join(body))
+    return page("Superlatives · Message Stats", "superlatives", "".join(body))

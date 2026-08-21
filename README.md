@@ -1,10 +1,13 @@
-# Chatoyant
-
-*sha-toy-ant* : having a shifting inner light, like a gem turned over in the hand.
+# Message Stats
 
 Your message history, kept close and kept private.
 
-Chatoyant turns your iMessage, Instagram, and Google Chat archives into a local
+> This is the stats-and-memories half of [Chatoyant](https://github.com/psamme/chatoyant),
+> kept as its own repo. Chatoyant contains everything here plus a fully local
+> iMessage assistant (search, catch up, draft, send) that plugs into any
+> open-weight model. If you want the whole thing, start there.
+
+Message Stats turns your iMessage, Instagram, and Google Chat archives into a local
 app: charts of a decade of texting, yearbook superlatives judged by a local
 LLM, and a memories page that resurfaces what you and your people said on
 this day, every year you've known each other.
@@ -44,7 +47,7 @@ and work with Wi-Fi off.
 - The generated pages and the AI index contain your message text — they
   are exactly as private as your chat database, and every one of those
   paths is gitignored. The code contains no data. Never commit `app/`,
-  `index/`, `dashboard*.html`, `persons.json`, or `chatoyant.config.json`.
+  `index/`, `dashboard*.html`, `persons.json`, or `message_stats.config.json`.
 - LLM and embedding calls go only to `127.0.0.1` (Ollama). The optional
   AI server binds localhost only.
 
@@ -55,10 +58,10 @@ exports work anywhere), and optionally [Ollama](https://ollama.com) for
 the AI features.
 
 ```bash
-git clone https://github.com/psamme/chatoyant && cd chatoyant
-python3 chatoyant.py setup     # point Chatoyant at your exports (all optional)
-python3 chatoyant.py demo      # instant tour with fake data
-python3 chatoyant.py build     # your real archive -> app/index.html
+git clone https://github.com/psamme/message-stats && cd message-stats
+python3 message_stats.py setup     # point Message Stats at your exports (all optional)
+python3 message_stats.py demo      # instant tour with fake data
+python3 message_stats.py build     # your real archive -> app/index.html
 ```
 
 For iMessage, give your terminal Full Disk Access (System Settings →
@@ -71,9 +74,9 @@ format). For Google Chat, export from [takeout.google.com](https://takeout.googl
 ```bash
 brew install ollama
 ollama pull nomic-embed-text && ollama pull gpt-oss:20b
-python3 chatoyant.py index     # embed your archive locally (one-time, ~30 min)
-python3 chatoyant.py build     # now includes memories, close reads, judged awards
-python3 chatoyant.py serve     # ask-your-history UI at http://127.0.0.1:8765
+python3 message_stats.py index     # embed your archive locally (one-time, ~30 min)
+python3 message_stats.py build     # now includes memories, close reads, judged awards
+python3 message_stats.py serve     # ask-your-history UI at http://127.0.0.1:8765
 ```
 
 Use a smaller model with `LOCAL_AI_MODEL=llama3.1:8b` if 13 GB of weights

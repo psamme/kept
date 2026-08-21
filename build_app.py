@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build "Chatoyant" — a multi-page, fully local app over your message history.
+Build "Message Stats" — a multi-page, fully local app over your message history.
 
 Pages: Home (on this day, pulse), People (drift/rising/rekindled/arcs/
 profiles/merge), Superlatives (stat + AI awards), Moments (semantic mining),
@@ -28,7 +28,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_messages as am  # noqa: E402
 import local_ai as lai         # noqa: E402
-import chatoyant_pages as kp        # noqa: E402
+import message_stats_pages as kp        # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 RNG = random.Random(11)
@@ -735,7 +735,7 @@ def main():
                "uppercase;letter-spacing:.09em}.knav a.l:hover{color:"
                "var(--ink-2)}.knav a.l.on{color:var(--ink);border-bottom:"
                "2px solid var(--s1)}</style>")
-    nav_html = ('<div class="knav"><a class="wm" href="memories.html">Chatoyant'
+    nav_html = ('<div class="knav"><a class="wm" href="memories.html">Message Stats'
                 '</a>'
                 + "".join(f'<a class="l{" on" if p == "index" else ""}" '
                           f'href="{p}.html">{label}</a>'
@@ -755,7 +755,7 @@ def main():
             f.write(html_out)
 
     day_cards = sum(len(d["years"]) + len(d["finds"]) for d in days)
-    print(f"\nChatoyant built → {out_dir}/index.html")
+    print(f"\nMessage Stats built → {out_dir}/index.html")
     print(f"  profiles {len(profiles)} · awards {len(awards)} · archive "
           f"finds {n_moments} · memory cards {day_cards} across "
           f"{len(days)} days · suggestions {len(suggestions)}")
